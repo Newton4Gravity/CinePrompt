@@ -2,13 +2,12 @@ import React from "react";
 import { View, StyleSheet, Image } from "react-native";
 
 import { ThemedText } from "@/components/ThemedText";
-import { Spacing } from "@/constants/theme";
+import { Spacing, Typography } from "@/constants/theme";
+import { useTheme } from "@/hooks/useTheme";
 
-interface HeaderTitleProps {
-  title: string;
-}
-
-export function HeaderTitle({ title }: HeaderTitleProps) {
+export function HeaderTitle() {
+  const { colors } = useTheme();
+  
   return (
     <View style={styles.container}>
       <Image
@@ -16,7 +15,12 @@ export function HeaderTitle({ title }: HeaderTitleProps) {
         style={styles.icon}
         resizeMode="contain"
       />
-      <ThemedText style={styles.title}>{title}</ThemedText>
+      <ThemedText style={[styles.title, { color: colors.text }]}>
+        CinePrompt Pro
+      </ThemedText>
+      <View style={[styles.versionBadge, { backgroundColor: colors.accent }]}>
+        <ThemedText style={styles.versionText}>v1.0</ThemedText>
+      </View>
     </View>
   );
 }
@@ -34,6 +38,17 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 17,
-    fontWeight: "600",
+    fontWeight: "700",
+  },
+  versionBadge: {
+    marginLeft: Spacing.sm,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  versionText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#ffffff",
   },
 });

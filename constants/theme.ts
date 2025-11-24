@@ -1,30 +1,39 @@
 import { Platform } from "react-native";
 
-const tintColorLight = "#007AFF";
-const tintColorDark = "#0A84FF";
-
 export const Colors = {
   light: {
-    text: "#11181C",
+    text: "#e2e8f0",
     buttonText: "#FFFFFF",
-    tabIconDefault: "#687076",
-    tabIconSelected: tintColorLight,
-    link: "#007AFF",
-    backgroundRoot: "#FFFFFF", // Elevation 0
-    backgroundDefault: "#F2F2F2", // Elevation 1
-    backgroundSecondary: "#E6E6E6", // Elevation 2
-    backgroundTertiary: "#D9D9D9", // Elevation 3
+    tabIconDefault: "#94a3b8",
+    tabIconSelected: "#ef4444",
+    link: "#ef4444",
+    backgroundRoot: "#0f0f11",
+    backgroundDefault: "#1a1a1d",
+    backgroundSecondary: "#2a2a2d",
+    backgroundTertiary: "#3a3a3d",
+    accent: "#ef4444",
+    accentDark: "#dc2626",
+    textSecondary: "#94a3b8",
+    textDim: "#64748b",
+    border: "rgba(239, 68, 68, 0.2)",
+    borderActive: "rgba(239, 68, 68, 0.6)",
   },
   dark: {
-    text: "#ECEDEE",
+    text: "#e2e8f0",
     buttonText: "#FFFFFF",
-    tabIconDefault: "#9BA1A6",
-    tabIconSelected: tintColorDark,
-    link: "#0A84FF",
-    backgroundRoot: "#1F2123", // Elevation 0
-    backgroundDefault: "#2A2C2E", // Elevation 1
-    backgroundSecondary: "#353739", // Elevation 2
-    backgroundTertiary: "#404244", // Elevation 3
+    tabIconDefault: "#94a3b8",
+    tabIconSelected: "#ef4444",
+    link: "#ef4444",
+    backgroundRoot: "#0f0f11",
+    backgroundDefault: "#1a1a1d",
+    backgroundSecondary: "#2a2a2d",
+    backgroundTertiary: "#3a3a3d",
+    accent: "#ef4444",
+    accentDark: "#dc2626",
+    textSecondary: "#94a3b8",
+    textDim: "#64748b",
+    border: "rgba(239, 68, 68, 0.2)",
+    borderActive: "rgba(239, 68, 68, 0.6)",
   },
 };
 
@@ -43,63 +52,58 @@ export const Spacing = {
 };
 
 export const BorderRadius = {
-  xs: 8,
-  sm: 12,
-  md: 18,
-  lg: 24,
-  xl: 30,
-  "2xl": 40,
-  "3xl": 50,
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 18,
+  xl: 24,
+  "2xl": 30,
+  "3xl": 40,
   full: 9999,
 };
 
 export const Typography = {
   h1: {
     fontSize: 32,
-    lineHeight: 40,
     fontWeight: "700" as const,
   },
   h2: {
     fontSize: 28,
-    lineHeight: 36,
     fontWeight: "700" as const,
   },
   h3: {
     fontSize: 24,
-    lineHeight: 32,
     fontWeight: "600" as const,
   },
   h4: {
     fontSize: 20,
-    lineHeight: 28,
     fontWeight: "600" as const,
   },
   body: {
     fontSize: 16,
-    lineHeight: 24,
     fontWeight: "400" as const,
   },
   small: {
     fontSize: 14,
-    lineHeight: 20,
     fontWeight: "400" as const,
   },
-  link: {
-    fontSize: 16,
-    lineHeight: 24,
+  label: {
+    fontSize: 12,
+    fontWeight: "600" as const,
+    textTransform: "uppercase" as const,
+    letterSpacing: 2,
+  },
+  mono: {
+    fontSize: 13,
     fontWeight: "400" as const,
   },
 };
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
     sans: "system-ui",
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: "ui-serif",
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: "ui-rounded",
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: "ui-monospace",
   },
   default: {
