@@ -1315,6 +1315,9 @@ export default function GeneratorScreen() {
                       borderColor: colors.accent,
                     },
                   ]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Export all prompts"
+                  testID="export-all-button"
                 >
                   <Feather name="download" size={16} color={colors.accent} />
                   <ThemedText
@@ -1342,6 +1345,7 @@ export default function GeneratorScreen() {
               placeholderTextColor={colors.textDim}
               value={searchQuery}
               onChangeText={setSearchQuery}
+              testID="search-input"
             />
 
             <Pressable
@@ -1355,6 +1359,10 @@ export default function GeneratorScreen() {
                   borderColor: filterFavorites ? colors.accent : colors.border,
                 },
               ]}
+              accessibilityRole="button"
+              accessibilityLabel={filterFavorites ? "Show all prompts" : "Show favorites only"}
+              accessibilityState={{ selected: filterFavorites }}
+              testID="favorites-filter-toggle"
             >
               <Feather
                 name="star"
@@ -1449,6 +1457,12 @@ export default function GeneratorScreen() {
                             <Pressable
                               onPress={() => toggleFavorite(saved.id)}
                               style={styles.iconButton}
+                              accessibilityRole="button"
+                              accessibilityLabel={saved.isFavorite ? "Unfavorite" : "Favorite"}
+                              accessibilityState={{ checked: saved.isFavorite }}
+                              aria-checked={saved.isFavorite}
+                              aria-pressed={saved.isFavorite}
+                              testID={`favorite-toggle-${saved.id}`}
                             >
                               <Feather
                                 name={saved.isFavorite ? "star" : "star"}
