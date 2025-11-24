@@ -10,6 +10,7 @@ export interface SavedPrompt {
   variantB: string;
   variantC: string;
   variantD: string;
+  isFavorite?: boolean;
 }
 
 interface SavedPromptsContextType {
@@ -17,6 +18,7 @@ interface SavedPromptsContextType {
   savePrompt: (prompt: Omit<SavedPrompt, "id" | "timestamp">) => Promise<void>;
   deletePrompt: (id: string) => Promise<void>;
   updatePromptName: (id: string, newName: string) => Promise<void>;
+  toggleFavorite: (id: string) => Promise<void>;
   loadPrompts: () => Promise<void>;
 }
 
@@ -37,10 +39,24 @@ export function SavedPromptsProvider({
     try {
       const stored = await AsyncStorage.getItem(STORAGE_KEY);
       if (stored) {
-        setSavedPrompts(JSON.parse(stored));
+        const parsed = JSON.parse(stored);
+        if (!Array.isArray(parsed)) {
+          console.error("Corrupted storage data, resetting to empty array");
+          setSavedPrompts([]);
+          await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+          return;
+        }
+        const migrated = parsed.map((prompt) => ({
+          ...prompt,
+          isFavorite: prompt.isFavorite ?? false,
+          name: prompt.name || "Untitled Prompt",
+        }));
+        setSavedPrompts(migrated);
+        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
       }
     } catch (error) {
       console.error("Failed to load saved prompts:", error);
+      setSavedPrompts([]);
     }
   };
 
@@ -55,6 +71,7 @@ export function SavedPromptsProvider({
       ...prompt,
       id: Date.now().toString(),
       timestamp: Date.now(),
+      isFavorite: prompt.isFavorite ?? false,
     };
     const updated = [newPrompt, ...savedPrompts];
     setSavedPrompts(updated);
@@ -87,6 +104,18 @@ export function SavedPromptsProvider({
     }
   };
 
+  const toggleFavorite = async (id: string) => {
+    const updated = savedPrompts.map((p) =>
+      p.id === id ? { ...p, isFavorite: !(p.isFavorite ?? false) } : p
+    );
+    setSavedPrompts(updated);
+    try {
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    } catch (error) {
+      console.error("Failed to toggle favorite:", error);
+    }
+  };
+
   return (
     <SavedPromptsContext.Provider
       value={{
@@ -94,6 +123,7 @@ export function SavedPromptsProvider({
         savePrompt,
         deletePrompt,
         updatePromptName,
+        toggleFavorite,
         loadPrompts,
       }}
     >

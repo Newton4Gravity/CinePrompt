@@ -225,6 +225,140 @@ const FILM_STOCKS = [
 
 const ASPECT_RATIOS = ["2.39:1", "16:9", "9:16"];
 
+interface PromptTemplate {
+  name: string;
+  icon: string;
+  concept: string;
+  style: StyleKey;
+  settings?: {
+    camera?: string;
+    shotType?: string;
+    movement?: string;
+    timeOfDay?: string;
+    weather?: string;
+  };
+}
+
+const TEMPLATES: PromptTemplate[] = [
+  {
+    name: "Sci-Fi Battle",
+    icon: "zap",
+    concept: "Epic space battle with laser fire, exploding starships, and debris floating in zero gravity",
+    style: "scifi",
+    settings: {
+      shotType: "Wide Shot",
+      movement: "Dolly In",
+      timeOfDay: "Deep Night",
+    },
+  },
+  {
+    name: "Romantic Sunset",
+    icon: "heart",
+    concept: "Silhouette of couple on beach at sunset, warm golden light, gentle waves, peaceful atmosphere",
+    style: "cinematic",
+    settings: {
+      shotType: "Wide Shot",
+      movement: "Static",
+      timeOfDay: "Golden Hour",
+      weather: "Clear",
+    },
+  },
+  {
+    name: "Horror Scene",
+    icon: "alert-triangle",
+    concept: "Dark abandoned hospital corridor, flickering lights, shadows moving, eerie atmosphere",
+    style: "horror",
+    settings: {
+      shotType: "Point of View",
+      movement: "Steadicam Follow",
+      timeOfDay: "Deep Night",
+      weather: "Hazy",
+    },
+  },
+  {
+    name: "Epic Landscape",
+    icon: "image",
+    concept: "Majestic mountain range at dawn, misty valleys, dramatic clouds, vast scale",
+    style: "imax",
+    settings: {
+      shotType: "Extreme Wide Shot",
+      movement: "Crane Shot",
+      timeOfDay: "Dawn",
+      weather: "Clear",
+    },
+  },
+  {
+    name: "Character Portrait",
+    icon: "user",
+    concept: "Close-up of weathered face, intense eyes, dramatic lighting, rich detail",
+    style: "cinematic",
+    settings: {
+      shotType: "Close-Up",
+      movement: "Static",
+      timeOfDay: "Overcast Day",
+    },
+  },
+  {
+    name: "Urban Exploration",
+    icon: "map-pin",
+    concept: "Neon-lit cyberpunk street at night, rain-slicked pavement, holographic advertisements, crowds",
+    style: "cyberpunk",
+    settings: {
+      shotType: "Medium Shot",
+      movement: "Dolly Out",
+      timeOfDay: "Deep Night",
+      weather: "Heavy Rain",
+    },
+  },
+  {
+    name: "Fantasy Castle",
+    icon: "home",
+    concept: "Ancient castle on misty mountain peak, moonlight breaking through clouds, mystical atmosphere",
+    style: "fantasy",
+    settings: {
+      shotType: "Wide Shot",
+      movement: "Crane Shot",
+      timeOfDay: "Dusk",
+      weather: "Thick Fog",
+    },
+  },
+  {
+    name: "Underwater Scene",
+    icon: "droplet",
+    concept: "Underwater coral reef teeming with colorful fish, sun rays piercing through water, serene beauty",
+    style: "ghibli",
+    settings: {
+      shotType: "Wide Shot",
+      movement: "Pan Left/Right",
+      timeOfDay: "Harsh Noon",
+      weather: "Clear",
+    },
+  },
+  {
+    name: "Space Station",
+    icon: "globe",
+    concept: "Futuristic space station interior, clean white corridors, advanced technology, zero gravity effects",
+    style: "scifi",
+    settings: {
+      shotType: "Medium Shot",
+      movement: "Dolly In",
+      camera: "ARRI Alexa LF",
+    },
+  },
+  {
+    name: "Noir Detective",
+    icon: "briefcase",
+    concept: "Detective in fedora and trench coat, standing under streetlight in rain, cigarette smoke swirling",
+    style: "film_noir",
+    settings: {
+      shotType: "Medium Shot",
+      movement: "Static",
+      timeOfDay: "Deep Night",
+      weather: "Heavy Rain",
+    },
+  },
+];
+
 interface GeneratedPrompt {
   timestamp: number;
   masterPrompt: string;
@@ -237,7 +371,7 @@ interface GeneratedPrompt {
 export default function GeneratorScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { savedPrompts, savePrompt, deletePrompt, updatePromptName } =
+  const { savedPrompts, savePrompt, deletePrompt, updatePromptName, toggleFavorite } =
     useSavedPrompts();
 
   const [concept, setConcept] = useState("");
@@ -262,6 +396,14 @@ export default function GeneratorScreen() {
     aberration: false,
   });
 
+  const [promptWeights, setPromptWeights] = useState({
+    lighting: 1.0,
+    color: 1.0,
+    composition: 1.0,
+    atmosphere: 1.0,
+    detail: 1.0,
+  });
+
   const [generatedPrompts, setGeneratedPrompts] = useState<GeneratedPrompt[]>(
     []
   );
@@ -273,8 +415,24 @@ export default function GeneratorScreen() {
   const [promptName, setPromptName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+  
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterFavorites, setFilterFavorites] = useState(false);
 
   const random = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
+
+  const filteredPrompts = savedPrompts.filter((prompt) => {
+    const matchesSearch = (prompt.name || "").toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesFavorites = !filterFavorites || (prompt.isFavorite ?? false);
+    return matchesSearch && matchesFavorites;
+  });
+
+  const applyWeight = (text: string, weight: number): string => {
+    if (weight === 1.0) return text;
+    const strength = weight > 1 ? "strong" : "subtle";
+    const emphasis = weight > 1.5 ? "emphasized " : weight < 0.7 ? "soft " : "";
+    return `${emphasis}${text}`;
+  };
 
   const generatePrompts = () => {
     if (!concept.trim()) {
@@ -285,16 +443,34 @@ export default function GeneratorScreen() {
     const style = STYLE_CONFIG[selectedStyle];
     const material = random(style.materials);
     const optic = random(style.optics);
-    const lighting = random(style.lighting);
+    const lighting = applyWeight(random(style.lighting), promptWeights.lighting);
     const physics = random(style.physics);
 
     const enhancerList = Object.entries(enhancers)
       .filter(([_, enabled]) => enabled)
       .map(([name]) => name);
 
+    const colorEmphasis = promptWeights.color !== 1.0 
+      ? `, ${applyWeight("rich color palette", promptWeights.color)}`
+      : "";
+    
+    const compositionEmphasis = promptWeights.composition !== 1.0
+      ? `, ${applyWeight("dynamic composition", promptWeights.composition)}`
+      : "";
+    
+    const atmosphereEmphasis = promptWeights.atmosphere !== 1.0
+      ? `, ${applyWeight("atmospheric mood", promptWeights.atmosphere)}`
+      : "";
+    
+    const detailEmphasis = promptWeights.detail !== 1.0
+      ? `, ${applyWeight("intricate details", promptWeights.detail)}`
+      : "";
+
+    const weightedElements = `${colorEmphasis}${compositionEmphasis}${atmosphereEmphasis}${detailEmphasis}`;
+
     const basePrompt = `${concept}, ${style.name} aesthetic, ${material}, ${optic}, ${lighting}, ${physics}${
       enhancerList.length ? ", " + enhancerList.join(", ") : ""
-    }, aspect ratio ${aspectRatio}`;
+    }${weightedElements}, aspect ratio ${aspectRatio}`;
 
     const masterPrompt = `${basePrompt}, masterpiece, award-winning cinematography, professional color grading`;
 
@@ -390,6 +566,51 @@ export default function GeneratorScreen() {
     }
   };
 
+  const exportAllPrompts = async () => {
+    if (savedPrompts.length === 0) {
+      Alert.alert("No Prompts", "No saved prompts to export");
+      return;
+    }
+
+    let exportText = "=== CINEPROMPT PRO - EXPORTED PROMPTS ===\n\n";
+    
+    savedPrompts.forEach((prompt, index) => {
+      exportText += `[${index + 1}] ${prompt.name}\n`;
+      exportText += `Date: ${new Date(prompt.timestamp).toLocaleString()}\n`;
+      exportText += `${prompt.isFavorite ? "⭐ FAVORITE\n" : ""}`;
+      exportText += `\nMASTER PROMPT:\n${prompt.masterPrompt}\n`;
+      exportText += `\nVARIANT A - GLITCH POV:\n${prompt.variantA}\n`;
+      exportText += `\nVARIANT B - WIDE CINEMATIC:\n${prompt.variantB}\n`;
+      exportText += `\nVARIANT C - PRO CINE:\n${prompt.variantC}\n`;
+      exportText += `\nVARIANT D - MACRO:\n${prompt.variantD}\n`;
+      exportText += `\n${"=".repeat(60)}\n\n`;
+    });
+
+    exportText += `Total Prompts: ${savedPrompts.length}\n`;
+    exportText += `Exported on: ${new Date().toLocaleString()}\n`;
+
+    await Clipboard.setStringAsync(exportText);
+    Alert.alert(
+      "Exported Successfully",
+      `All ${savedPrompts.length} prompts have been copied to clipboard in formatted text`
+    );
+  };
+
+  const applyTemplate = (template: PromptTemplate) => {
+    setConcept(template.concept);
+    setSelectedStyle(template.style);
+    
+    if (template.settings) {
+      setCamera(template.settings.camera || null);
+      setShotType(template.settings.shotType || null);
+      setMovement(template.settings.movement || null);
+      setTimeOfDay(template.settings.timeOfDay || null);
+      setWeather(template.settings.weather || null);
+    }
+    
+    Alert.alert("Template Applied", `"${template.name}" template loaded successfully`);
+  };
+
   const renderSelector = <T,>(
     items: T[],
     selected: T | null,
@@ -459,6 +680,34 @@ export default function GeneratorScreen() {
               </View>
             )}
           </Pressable>
+        </View>
+
+        <View style={[styles.panel, { backgroundColor: colors.backgroundDefault, borderColor: colors.border }]}>
+          <ThemedText style={[styles.sectionLabel, { color: colors.textSecondary }]}>
+            QUICK START TEMPLATES
+          </ThemedText>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.templatesScroll}>
+            {TEMPLATES.map((template, index) => (
+              <Pressable
+                key={index}
+                onPress={() => applyTemplate(template)}
+                style={[
+                  styles.templateCard,
+                  {
+                    backgroundColor: colors.backgroundRoot,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <View style={[styles.templateIcon, { backgroundColor: colors.accent }]}>
+                  <Feather name={template.icon as any} size={18} color="#ffffff" />
+                </View>
+                <ThemedText style={[styles.templateName, { color: colors.text }]}>
+                  {template.name}
+                </ThemedText>
+              </Pressable>
+            ))}
+          </ScrollView>
         </View>
 
         <View style={[styles.panel, { backgroundColor: colors.backgroundDefault, borderColor: colors.border }]}>
@@ -691,6 +940,74 @@ export default function GeneratorScreen() {
               </Pressable>
             ))}
           </View>
+        </View>
+
+        <View
+          style={[
+            styles.panel,
+            {
+              backgroundColor: colors.backgroundDefault,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <ThemedText
+            style={[styles.sectionLabel, { color: colors.textSecondary }]}
+          >
+            PROMPT WEIGHTS
+          </ThemedText>
+          <ThemedText style={[styles.weightDescription, { color: colors.textDim }]}>
+            Adjust emphasis of different elements (0.5 = subtle, 2.0 = strong)
+          </ThemedText>
+          
+          {Object.keys(promptWeights).map((key) => {
+            const weightKey = key as keyof typeof promptWeights;
+            const levels = [0.5, 0.75, 1.0, 1.5, 2.0];
+            return (
+              <View key={key} style={styles.weightRow}>
+                <ThemedText style={[styles.weightLabel, { color: colors.textSecondary }]}>
+                  {key.toUpperCase()}
+                </ThemedText>
+                <View style={styles.weightControls}>
+                  {levels.map((level) => (
+                    <Pressable
+                      key={level}
+                      onPress={() =>
+                        setPromptWeights({ ...promptWeights, [weightKey]: level })
+                      }
+                      style={[
+                        styles.weightButton,
+                        {
+                          backgroundColor:
+                            promptWeights[weightKey] === level
+                              ? colors.accent
+                              : colors.backgroundRoot,
+                          borderColor:
+                            promptWeights[weightKey] === level
+                              ? colors.accent
+                              : colors.border,
+                        },
+                      ]}
+                    >
+                      <ThemedText
+                        style={[
+                          styles.weightButtonText,
+                          {
+                            color:
+                              promptWeights[weightKey] === level
+                                ? "#ffffff"
+                                : colors.textDim,
+                          },
+                        ]}
+                      >
+                        {level}
+                      </ThemedText>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            );
+          })}
         </View>
 
         <View
@@ -988,27 +1305,90 @@ export default function GeneratorScreen() {
               >
                 SAVED PROMPTS
               </ThemedText>
-              <Pressable onPress={() => setShowSaved(false)}>
-                <Feather name="x" size={24} color={colors.text} />
-              </Pressable>
+              <View style={styles.modalHeaderActions}>
+                <Pressable
+                  onPress={exportAllPrompts}
+                  style={[
+                    styles.exportButton,
+                    {
+                      backgroundColor: colors.backgroundRoot,
+                      borderColor: colors.accent,
+                    },
+                  ]}
+                >
+                  <Feather name="download" size={16} color={colors.accent} />
+                  <ThemedText
+                    style={[styles.exportButtonText, { color: colors.accent }]}
+                  >
+                    EXPORT
+                  </ThemedText>
+                </Pressable>
+                <Pressable onPress={() => setShowSaved(false)}>
+                  <Feather name="x" size={24} color={colors.text} />
+                </Pressable>
+              </View>
             </View>
 
+            <TextInput
+              style={[
+                styles.searchInput,
+                {
+                  backgroundColor: colors.backgroundRoot,
+                  borderColor: colors.border,
+                  color: colors.text,
+                },
+              ]}
+              placeholder="Search prompts..."
+              placeholderTextColor={colors.textDim}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+
+            <Pressable
+              onPress={() => setFilterFavorites(!filterFavorites)}
+              style={[
+                styles.filterButton,
+                {
+                  backgroundColor: filterFavorites
+                    ? colors.accent
+                    : colors.backgroundRoot,
+                  borderColor: filterFavorites ? colors.accent : colors.border,
+                },
+              ]}
+            >
+              <Feather
+                name="star"
+                size={16}
+                color={filterFavorites ? "#ffffff" : colors.textSecondary}
+              />
+              <ThemedText
+                style={[
+                  styles.filterButtonText,
+                  {
+                    color: filterFavorites ? "#ffffff" : colors.textSecondary,
+                  },
+                ]}
+              >
+                {filterFavorites ? "SHOW ALL" : "FAVORITES ONLY"}
+              </ThemedText>
+            </Pressable>
+
             <ScrollView style={styles.savedList}>
-              {savedPrompts.length === 0 ? (
+              {filteredPrompts.length === 0 ? (
                 <View style={styles.emptyState}>
                   <Feather
-                    name="bookmark"
+                    name={searchQuery || filterFavorites ? "search" : "bookmark"}
                     size={48}
                     color={colors.textDim}
                   />
                   <ThemedText
                     style={[styles.emptyText, { color: colors.textSecondary }]}
                   >
-                    No saved prompts yet
+                    {searchQuery || filterFavorites ? "No prompts found" : "No saved prompts yet"}
                   </ThemedText>
                 </View>
               ) : (
-                savedPrompts.map((saved) => (
+                filteredPrompts.map((saved) => (
                   <View
                     key={saved.id}
                     style={[
@@ -1066,6 +1446,17 @@ export default function GeneratorScreen() {
                             </ThemedText>
                           </View>
                           <View style={styles.savedActions}>
+                            <Pressable
+                              onPress={() => toggleFavorite(saved.id)}
+                              style={styles.iconButton}
+                            >
+                              <Feather
+                                name={saved.isFavorite ? "star" : "star"}
+                                size={18}
+                                color={saved.isFavorite ? colors.accent : colors.textDim}
+                                fill={saved.isFavorite ? colors.accent : "none"}
+                              />
+                            </Pressable>
                             <Pressable
                               onPress={() =>
                                 handleEditName(saved.id, saved.name)
@@ -1298,6 +1689,31 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     marginBottom: Spacing.md,
   },
+  templatesScroll: {
+    marginHorizontal: -Spacing.xl,
+    paddingHorizontal: Spacing.xl,
+  },
+  templateCard: {
+    width: 120,
+    padding: Spacing.md,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    marginRight: Spacing.md,
+    alignItems: "center",
+  },
+  templateIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: Spacing.sm,
+  },
+  templateName: {
+    fontSize: 11,
+    fontWeight: "600",
+    textAlign: "center",
+  },
   input: {
     borderRadius: BorderRadius.sm,
     borderWidth: 1,
@@ -1364,6 +1780,35 @@ const styles = StyleSheet.create({
   },
   checkboxLabel: {
     fontSize: 12,
+    fontWeight: "600",
+  },
+  weightDescription: {
+    fontSize: 11,
+    marginBottom: Spacing.lg,
+    fontStyle: "italic",
+  },
+  weightRow: {
+    marginBottom: Spacing.lg,
+  },
+  weightLabel: {
+    fontSize: 11,
+    fontWeight: "600",
+    letterSpacing: 1,
+    marginBottom: Spacing.sm,
+  },
+  weightControls: {
+    flexDirection: "row",
+    gap: Spacing.sm,
+  },
+  weightButton: {
+    flex: 1,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.xs,
+    borderWidth: 1,
+    alignItems: "center",
+  },
+  weightButtonText: {
+    fontSize: 11,
     fontWeight: "600",
   },
   aspectRatioRow: {
@@ -1472,6 +1917,48 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "700",
     letterSpacing: 2,
+  },
+  modalHeaderActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.md,
+  },
+  exportButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    borderRadius: BorderRadius.xs,
+    borderWidth: 1,
+  },
+  exportButtonText: {
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1,
+  },
+  searchInput: {
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    padding: Spacing.md,
+    fontSize: 14,
+    marginBottom: Spacing.md,
+  },
+  filterButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: Spacing.sm,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    marginBottom: Spacing.lg,
+  },
+  filterButtonText: {
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 1,
   },
   savedList: {
     flex: 1,
