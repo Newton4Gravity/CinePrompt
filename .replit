@@ -67,8 +67,8 @@ author = "agent"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "npm run dev"
-waitForPort = 8081
-ensurePreviewReachable = "/status"
+waitForPort = 8082
+ensurePreviewReachable = "/"
 
 [agent]
 stack = "EXPO"

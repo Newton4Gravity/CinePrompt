@@ -99,7 +99,7 @@ async function startMetro() {
   }
 
   console.log("Starting Metro...");
-  metroProcess = spawn("npm", ["run", "dev"], {
+  metroProcess = spawn("npm", ["run", "metro"], {
     stdio: ["ignore", "ignore", "ignore"],
     detached: false,
   });
@@ -428,7 +428,7 @@ function createLandingPage(baseUrl) {
 }
 
 async function main() {
-  console.log("Building static Expo Go deployment...");
+  console.log("Building static Expo deployment...");
 
   setupSignalHandlers();
 
